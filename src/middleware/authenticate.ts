@@ -37,12 +37,14 @@ export async function authenticate(
   }
 
   try {
-    const decodedToken = await firebaseAuth.verifyIdToken(token);
+    const decodedToken = await firebaseAuth.verifyIdToken(token, true);
 
     req.firebaseUser = decodedToken;
 
     next();
-  } catch {
+  } catch (error) {
+    console.error("Firebase token verification failed:", error);
+
     res.status(401).json({
       success: false,
       message: "Invalid or expired authentication token.",

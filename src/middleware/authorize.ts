@@ -1,6 +1,7 @@
 
 import type { Request, Response, NextFunction } from "express";
 import { firestore } from "../config/firebase.js";
+
 import {
   USER_ROLES,
   type UserRole,
@@ -25,9 +26,25 @@ function isUserRole(value: unknown): value is UserRole {
   );
 }
 
+function isAccountStatus(
+  value: unknown
+): value is AccountStatus {
+  return (
+    value === "active" ||
+    value === "suspended" ||
+    value === "disabled"
+  );
+}
+
 export function authorizeRoles(
   ...allowedRoles: UserRole[]
 ) {
+  if (allowedRoles.length === 0) {
+    throw new Error(
+      "authorizeRoles requires at least one allowed role."
+    );
+  }
+
   return async (
     req: Request,
     res: Response,
@@ -59,7 +76,13 @@ export function authorizeRoles(
 
       const roleData = roleSnapshot.data();
 
-      if (!roleData || !Array.isArray(roleData.roles)) {
+      if (
+        !roleData ||
+        !Array.isArray(roleData.roles) ||
+        roleData.roles.length === 0 ||
+        !roleData.roles.every(isUserRole) ||
+        !isAccountStatus(roleData.status)
+      ) {
         res.status(403).json({
           success: false,
           message: "Invalid user authorization data.",
@@ -67,9 +90,8 @@ export function authorizeRoles(
         return;
       }
 
-      const roles = roleData.roles.filter(isUserRole);
-
-      const status = roleData.status;
+      const roles: UserRole[] = roleData.roles;
+      const status: AccountStatus = roleData.status;
 
       if (status !== "active") {
         res.status(403).json({

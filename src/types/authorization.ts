@@ -1,4 +1,6 @@
 
+import type { Timestamp } from "firebase-admin/firestore";
+
 export const USER_ROLES = [
   "customer",
   "provider_owner",
@@ -18,6 +20,6 @@ export type AccountStatus =
 export interface UserRoleDocument {
   roles: UserRole[];
   status: AccountStatus;
-  createdAt?: FirebaseFirestore.Timestamp;
-  updatedAt?: FirebaseFirestore.Timestamp;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
 }
